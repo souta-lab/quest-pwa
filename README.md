@@ -9,6 +9,7 @@
 学習履歴から「次に解くべき一問」を選ぶ、共通テスト特化の学習PWA。
 **基礎の理解 → 初見問題を自力で解く → 応用 → FSRSの期日復習** を一つの流れにつなぐ。
 
+[![CI](https://github.com/souta-lab/quest-pwa/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/souta-lab/quest-pwa/actions/workflows/ci.yml)
 ![version](https://img.shields.io/badge/version-v0.6.0_%22REBELLION%22-b91c1c)
 [![Live](https://img.shields.io/badge/🌐_Live-common--test.s0u7a.f5.si-111111)](https://common-test.s0u7a.f5.si)
 ![React](https://img.shields.io/badge/React-20232a?logo=react&logoColor=61DAFB)
