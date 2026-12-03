@@ -11,7 +11,7 @@
 
 [![CI](https://github.com/souta-lab/quest-pwa/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/souta-lab/quest-pwa/actions/workflows/ci.yml)
 ![version](https://img.shields.io/badge/version-v0.6.0_%22REBELLION%22-b91c1c)
-[![Live](https://img.shields.io/badge/🌐_Live-common--test.s0u7a.f5.si-111111)](https://common-test.s0u7a.f5.si)
+[![Live](https://img.shields.io/badge/🌐_Live-common--test.s0u7a.net-111111)](https://common-test.s0u7a.net)
 ![React](https://img.shields.io/badge/React-20232a?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=fff)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=fff)
@@ -19,17 +19,19 @@
 ![D1](https://img.shields.io/badge/D1_SQLite-F38020?logo=sqlite&logoColor=fff)
 ![ts-fsrs](https://img.shields.io/badge/FSRS-ts--fsrs-0f766e)
 
-🌐 **[今すぐ使う](https://common-test.s0u7a.f5.si)** ・ 📐 [設計 DESIGN.md](DESIGN.md) ・ 🧪 [動機づけ設計 MOTIVATION_DESIGN.md](MOTIVATION_DESIGN.md) ・ 🚀 [配置記録 DEPLOYMENT.md](DEPLOYMENT.md)
+🌐 **[今すぐ使う](https://common-test.s0u7a.net)** ・ 📐 [設計 DESIGN.md](DESIGN.md) ・ 🧪 [動機づけ設計 MOTIVATION_DESIGN.md](MOTIVATION_DESIGN.md) ・ 🚀 [配置記録 DEPLOYMENT.md](DEPLOYMENT.md)
 
 </div>
 
 ## 📸 スクリーンショット
 
+※ メインのスクリーンショットは現行 v0.6.0 世代のもの（ファイル名 `v060-*`、本番で撮影）。
+
 <div align="center">
 
-<img src="screenshots/v051-production-home-desktop.png" width="720" alt="ホーム画面（デスクトップ）">
+<img src="screenshots/v060-production-home-desktop.png" width="720" alt="ホーム画面（デスクトップ、v0.6.0）">
 
-<img src="screenshots/v051-production-question.png" width="220" alt="問題画面"> <img src="screenshots/course-map-320.png" width="220" alt="単元マップ"> <img src="screenshots/stats-mobile.png" width="220" alt="成績画面">
+<img src="screenshots/v060-production-next-lesson.png" width="220" alt="学習ルート画面（v0.6.0）"> <img src="screenshots/v060-production-map-320.png" width="220" alt="単元マップ（v0.6.0）"> <img src="screenshots/stats-mobile.png" width="220" alt="成績画面">
 
 </div>
 
@@ -210,6 +212,10 @@ BYOK互換性: `x-opencode-session` は作問・独立検証・AIヒントの全
 DeepSeekの推論対応: `max_tokens`は推論と最終回答の合計を含むため、DeepSeekモデルでは最低8,192トークン・通信待機90秒に設定。推論は有効のまま、最終回答だけを表示します。出力上限による途中終了は専用エラーで返し、課金を伴う自動再試行は行いません。Goの実接続で700トークン時の推論のみ終了と、8,192トークン時の最終回答取得を確認。49テスト成功。
 
 ヒント操作: 問題画面の「ヒント」を押すと用意されたヒントを自動表示し、BYOK設定があればAIの補足を自動取得します。初回は送信不要です。第3段階まで開くと任意の質問を送れます。同じ問題・回答前後の段階で再度開いても同一リクエストを再実行せず、遅延応答を別の問題へ表示しません。DeepSeekの推論指定はmediumを既定とします（DeepSeek側の公式マッピングはhigh相当）。
+
+## 📄 ライセンス
+
+MIT License — 詳細は [LICENSE](LICENSE) を参照。
 
 ## 先読み・共有問題・集中画面（2026-10-11）
 

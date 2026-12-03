@@ -2,6 +2,7 @@
   "name": "common-test-pwa",
   "version": "0.6.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --ip 127.0.0.1 --port 8787 --inspector-port 9230 --var LOCAL_DEV:true",
