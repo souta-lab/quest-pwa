@@ -53,7 +53,7 @@
 | バックエンド | Cloudflare Workers + D1 + Queues |
 | 学習アルゴリズム | ts-fsrs（FSRS）、簡易3PL形の学力レート更新 |
 | テスト | node:test ユニット（172件）+ Playwright E2E（実Workers/D1/Queues、LLMはモック） |
-| 配置 | Cloudflare（カスタムドメイン `common-test.s0u7a.f5.si`） |
+| 配置 | Cloudflare（カスタムドメイン `common-test.s0u7a.net`） |
 
 > ⚠️ 現在は**本人試用版**。単元マップは15科目枠の初期版で、全範囲の網羅性と生成難度の校正は未完。生成問題は「AI生成・解答チェック済み・人による校閲なし」と明示して出題する。
 
@@ -139,7 +139,7 @@ npm run db:migrate
 
 ## ☁️ Cloudflareへの配置
 
-配置PCのソースは `/home/s0u7a/projects/quest-pwa`。`cf` CLIを使用し、Workersの `quest-pwa`、D1の `quest-pwa`、Queuesの `quest-generation` を作成した。`0001`〜`0011`は本番に適用済み。Queueのproducerとconsumerも接続済み。カスタムドメインは `common-test.s0u7a.f5.si`。本番のAPP_ORIGINを同じHTTPS URLに設定し、workers.devでの公開を停止した。
+配置PCのソースは `/home/s0u7a/projects/quest-pwa`。`cf` CLIを使用し、Workersの `quest-pwa`、D1の `quest-pwa`、Queuesの `quest-generation` を作成した。`0001`〜`0011`は本番に適用済み。Queueのproducerとconsumerも接続済み。カスタムドメインは `common-test.s0u7a.net`。本番のAPP_ORIGINを同じHTTPS URLに設定し、workers.devでの公開を停止した。
 
 `cloudflare.config.ts`が本番の設定を持つ。`@cloudflare/vite-plugin`を使ってWorkerと静的ファイルをまとめてビルドする。`wrangler.jsonc`は従来のローカル開発用で、`APP_ORIGIN`はlocalhostのまま。本番の公開URLは`cloudflare.config.ts`に設定する。
 

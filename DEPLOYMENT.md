@@ -1,6 +1,6 @@
 # QUEST v0.5.2 配置・検証
 
-本番: https://common-test.s0u7a.f5.si  
+本番: https://common-test.s0u7a.net  
 Worker: `quest-pwa`  
 現在のWorkerバージョン: `5cb9b6c1-6e66-474e-a717-e73f2ca725c3`（v0.5.2 時点の値。現行世代 v0.6.0 の Worker バージョンは未記録）  
 マイグレーション: 0001〜0011適用済み。0011は作問の学習段階・理由と復習索引を追加し、既存アカウント・回答・カード・暗号鍵を維持する。
