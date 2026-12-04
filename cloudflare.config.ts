@@ -10,7 +10,7 @@ export default defineConfig({
   accountId: "73e4fc6c7371ac0eae00a53fbf21c86d",
   worker: {
     name: "quest-pwa",
-    domains: ["common-test.s0u7a.f5.si"],
+    domains: ["common-test.s0u7a.net"],
     workersDev: false,
     previewUrls: false,
     compatibilityDate: "2026-10-01",
@@ -34,7 +34,7 @@ export default defineConfig({
       ENCRYPTION_KEY: bindings.secret(),
       RESEND_API_KEY: bindings.secret(),
       MAIL_FROM: bindings.text("QUEST <noreply@common-test.s0u7a.f5.si>"),
-      APP_ORIGIN: bindings.text("https://common-test.s0u7a.f5.si"),
+      APP_ORIGIN: bindings.text("https://common-test.s0u7a.net"),
       DB: bindings.d1({
         name: "quest-pwa",
         id: "f8ce7651-89f2-44fe-9ac9-a6d96a5e81ff",
