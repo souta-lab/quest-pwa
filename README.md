@@ -52,7 +52,7 @@
 | フロントエンド | React + TypeScript + Vite、KaTeX、Lucide、Noto Sans JP / Outfit |
 | バックエンド | Cloudflare Workers + D1 + Queues |
 | 学習アルゴリズム | ts-fsrs（FSRS）、簡易3PL形の学力レート更新 |
-| テスト | Vitest系ユニット（100件超）+ Playwright E2E（実Workers/D1/Queues、LLMはモック） |
+| テスト | node:test ユニット（172件）+ Playwright E2E（実Workers/D1/Queues、LLMはモック） |
 | 配置 | Cloudflare（カスタムドメイン `common-test.s0u7a.f5.si`） |
 
 > ⚠️ 現在は**本人試用版**。単元マップは15科目枠の初期版で、全範囲の網羅性と生成難度の校正は未完。生成問題は「AI生成・解答チェック済み・人による校閲なし」と明示して出題する。
