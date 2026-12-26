@@ -100,8 +100,8 @@ test("every curriculum chapter has concrete teaching, a worked example and a pri
         }
       }
     }
-  assert.equal(units, 87);
-  assert.equal(lessons, 107);
+  assert.equal(units, 88);
+  assert.equal(lessons, 108);
   assert.equal(checkRecall(recallChecks["等式の変形"], " ｘ ＝ ７ "), true);
 });
 test("reading and recognition cannot masquerade as reproduced or applied knowledge", () => {

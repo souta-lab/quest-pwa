@@ -18,6 +18,12 @@ export const questionSchema = z
     expectedSeconds: z.number().int().min(15).max(180),
     family: z.string(),
     basicRange: z.enum(["biology", "chemistry", "physics", "earth"]).optional(),
+    listening: z
+      .object({
+        script: z.string().min(10),
+        maxPlays: z.number().int().min(1).max(5),
+      })
+      .optional(),
     version: z.number().int().positive(),
     source: z.string().min(5),
   })
@@ -40,5 +46,10 @@ export const questionSchema = z
       c.addIssue({
         code: "custom",
         message: "理科基礎の範囲を指定してください",
+      });
+    if (q.listening && q.subject !== "english")
+      c.addIssue({
+        code: "custom",
+        message: "リスニングは英語だけに指定できます",
       });
   });

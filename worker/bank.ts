@@ -13,6 +13,9 @@ export type Question = {
   expectedSeconds: number;
   family: string;
   basicRange?: string;
+  // Listening questions carry the spoken script. The client plays it with
+  // speech synthesis and only shows the transcript after answering.
+  listening?: { script: string; maxPlays: number };
   version: number;
   source: string;
   suspended?: boolean;
@@ -39,6 +42,7 @@ function q(
   expectedSeconds = 45,
   hint = "まず、問題文で問われている概念と条件を整理しよう。",
   basicRange?: string,
+  listening?: Question["listening"],
 ): Question {
   return {
     id,
@@ -55,6 +59,7 @@ function q(
     version: 1,
     source: "運営作成・初期動作確認問題",
     basicRange,
+    listening,
   };
 }
 const starterBank: Question[] = [
@@ -190,6 +195,24 @@ const starterBank: Question[] = [
     ["necessary", "expensive", "temporary", "unusual"],
     0,
     "essentialは「不可欠な、本質的な」。necessaryは「必要な」。",
+  ),
+  q(
+    "en04",
+    "english",
+    "聞き取り",
+    "Listen to the announcement. What time will the library close today?",
+    ["Four o'clock.", "Five o'clock.", "Six o'clock.", "Seven o'clock."],
+    1,
+    "放送では「今日は職員会議のため5時に閉館します」と言っている。o'clock の前の数字を聞き取る。",
+    1,
+    60,
+    "まず時刻を表す数字に集中して聞こう。理由の部分は後から確かめればよい。",
+    undefined,
+    {
+      script:
+        "Attention, please. The library will close at five o'clock today because of a staff meeting. Please return any books before you leave. Thank you.",
+      maxPlays: 2,
+    },
   ),
   q(
     "in01",
