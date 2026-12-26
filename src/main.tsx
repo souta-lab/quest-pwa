@@ -112,6 +112,67 @@ const Reflection = lazy(() =>
 );
 type Overview = ReturnType<typeof overview>;
 type Instance = NonNullable<ReturnType<typeof publicInstance>>;
+
+// Listening questions are played with the browser's speech synthesis. The
+// transcript stays hidden until the question is answered, and the number of
+// plays is capped per question, like the real test's single broadcast.
+function ListeningPlayer({
+  listening,
+  answered,
+}: {
+  listening: { script: string; maxPlays: number };
+  answered: boolean;
+}) {
+  const [plays, setPlays] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
+  const supported =
+    typeof window !== "undefined" && "speechSynthesis" in window;
+  useEffect(
+    () => () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    },
+    [],
+  );
+  const remaining = listening.maxPlays - plays;
+  function play() {
+    if (!supported || speaking || remaining <= 0) return;
+    const utterance = new SpeechSynthesisUtterance(listening.script);
+    utterance.lang = "en-US";
+    utterance.rate = 0.95;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setPlays((n) => n + 1);
+    setSpeaking(true);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  }
+  return (
+    <div className="listening-player">
+      <button
+        type="button"
+        className="listening-play"
+        onClick={play}
+        disabled={!supported || speaking || remaining <= 0}
+      >
+        <Volume2 size={17} />
+        {speaking
+          ? "再生中…"
+          : remaining > 0
+            ? `音声を聞く（残り${remaining}回）`
+            : "再生回数の上限です"}
+      </button>
+      {!supported && (
+        <small>この端末では音声再生に対応していません。</small>
+      )}
+      {answered && (
+        <details className="listening-transcript">
+          <summary>スクリプトを見る</summary>
+          <p lang="en">{listening.script}</p>
+        </details>
+      )}
+    </div>
+  );
+}
 type Me = {
   user: { id: string; name: string; email: string };
   overview: Overview;
@@ -1613,6 +1674,13 @@ function App() {
                         </small>
                       )}
                     </div>
+                  )}
+                  {instance.question.listening && (
+                    <ListeningPlayer
+                      key={instance.id}
+                      listening={instance.question.listening}
+                      answered={!!instance.answered}
+                    />
                   )}
                   <div
                     className="question-stem"

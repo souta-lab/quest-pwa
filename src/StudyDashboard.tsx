@@ -376,7 +376,7 @@ export function GoalSettings({
           目標を保存 <Check size={17} />
         </button>
         <p className="field-note">
-          英語はリーディングが対象。リスニングと本番の総合的な時間配分は、音声教材・過去問でも補おう。
+          英語はリーディングと「聞き取り」単元のリスニングが対象。本番の総合的な時間配分は、過去問でも補おう。
         </p>
       </form>
     </section>
