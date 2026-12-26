@@ -1,5 +1,11 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { questionSchema } from "./question-schema";
+import {
+  assertPlanSatisfied,
+  buildGenerationInstruction,
+  validateGenerationPlan,
+  type GenerationPlan,
+} from "./generate-plan";
 const path = process.argv[2];
 if (!path) {
   console.log(
@@ -7,24 +13,10 @@ if (!path) {
   );
   process.exit(0);
 }
-const plan = JSON.parse(await readFile(path, "utf8")) as {
-  subject: string;
-  topic: string;
-  count: number;
-  difficulty: number;
-  evidence: string;
-  source: string;
-};
-if (
-  !Number.isInteger(plan.count) ||
-  plan.count < 1 ||
-  plan.count > 500 ||
-  !plan.evidence ||
-  !plan.source
-)
-  throw Error("1〜500問の小バッチと、根拠資料本文・出典を指定してください。");
+const plan = JSON.parse(await readFile(path, "utf8")) as GenerationPlan;
+validateGenerationPlan(plan);
 await mkdir("generated", { recursive: true });
-const instruction = `共通テスト向けのオリジナル4択短問を生成。正解は1つ、順序依存選択肢不可、想定3分以内。根拠資料の範囲のみで作問。不足するなら作問せずエラーを返す。科目:${plan.subject} 単元:${plan.topic} 難度:${plan.difficulty}。JSONのみ返す。形式:{id,subject,topic,stem,options:[{id,text}×4],correct,explanation,hints:[着眼点],difficulty:1〜3,expectedSeconds:15〜180,family,version:1,source}。数式は$...$で囲む。source:${plan.source}。根拠資料:\n${plan.evidence}`;
+const instruction = buildGenerationInstruction(plan);
 await writeFile("generated/last-prompt.txt", instruction);
 if (!process.argv.includes("--run")) {
   console.log("生成計画を保存しました。LLMは呼び出していません。");
@@ -77,6 +69,7 @@ for (let i = 0; i < plan.count; i++) {
     const q = questionSchema.parse(
       await call(model!, instruction + `\nidは${id}。`),
     );
+    assertPlanSatisfied(plan, q);
     const { correct, explanation, hints, ...blind } = q;
     const solved = await call(
       verify!,
