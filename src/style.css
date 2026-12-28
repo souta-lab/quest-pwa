@@ -2541,6 +2541,19 @@ form > label,
     margin-top: 25px;
   }
 }
+.history-export h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.history-export p {
+  line-height: 1.8;
+}
+.history-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
 .generation-settings h3 {
   display: flex;
   gap: 8px;

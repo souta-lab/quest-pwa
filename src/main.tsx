@@ -86,6 +86,9 @@ const GenerationSettings = lazy(() =>
     default: m.GenerationSettings,
   })),
 );
+const HistoryExport = lazy(() =>
+  import("./HistoryExport").then((m) => ({ default: m.HistoryExport })),
+);
 const CoursePage = lazy(() =>
   import("./CoursePage").then((m) => ({ default: m.CoursePage })),
 );
@@ -2251,6 +2254,7 @@ function App() {
                     </label>
                   ))}
                 </section>
+                <HistoryExport busy={busy} perform={perform} />
                 <DesignNotes />
                 <p className="release-label">
                   QUEST v{APP_VERSION} · 理解して、使って、思い出す。
