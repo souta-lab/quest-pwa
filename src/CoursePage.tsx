@@ -17,6 +17,7 @@ import {
   courseKey,
   courseSteps,
   filterCourseMapUnits,
+  type CourseProgressFilter,
   type CourseSelection,
 } from "../shared/course";
 import { subjects } from "../worker/catalog";
@@ -50,6 +51,13 @@ export function CourseTrail({
   );
 }
 
+const progressFilterOptions: { id: CourseProgressFilter; label: string }[] = [
+  { id: "all", label: "すべて" },
+  { id: "not-started", label: "未着手" },
+  { id: "in-progress", label: "進行中" },
+  { id: "done", label: "完了" },
+];
+
 export function CourseMap({
   subjects: subjectIds,
   subject,
@@ -69,12 +77,20 @@ export function CourseMap({
   onQueryChange: (value: string) => void;
   onChoose: (s: CourseSelection) => void;
 }) {
+  const [progressFilter, setProgressFilter] =
+    useState<CourseProgressFilter>("all");
   const trimmedQuery = query.trim();
-  const filteredUnits = filterCourseMapUnits(units, subject, query);
+  const filteredUnits = filterCourseMapUnits(
+    units,
+    subject,
+    query,
+    progressFilter,
+  );
   const matchedLessonCount = filteredUnits.reduce(
     (sum, item) => sum + item.lessons.length,
     0,
   );
+  const filtering = !!trimmedQuery || progressFilter !== "all";
   return (
     <section className="card course-map" aria-label="学習の地図">
       <div className="course-subjects" role="group" aria-label="地図の科目">
@@ -85,6 +101,21 @@ export function CourseMap({
             onClick={() => onSubjectChange(id)}
           >
             {subjectName(id)}
+          </button>
+        ))}
+      </div>
+      <div
+        className="course-subjects course-progress-filter"
+        role="group"
+        aria-label="進捗で絞り込む"
+      >
+        {progressFilterOptions.map((option) => (
+          <button
+            key={option.id}
+            aria-pressed={progressFilter === option.id}
+            onClick={() => setProgressFilter(option.id)}
+          >
+            {option.label}
           </button>
         ))}
       </div>
@@ -108,7 +139,7 @@ export function CourseMap({
           </button>
         )}
       </div>
-      {trimmedQuery ? (
+      {filtering ? (
         <p className="muted" role="status">
           {filteredUnits.length}単元 · {matchedLessonCount}論点が一致
         </p>
@@ -117,15 +148,22 @@ export function CourseMap({
           上から基礎をつなぐ。どこからでも学べる。緑の印は実際の確認を終えた段階。
         </p>
       )}
-      {trimmedQuery && filteredUnits.length === 0 ? (
+      {filtering && filteredUnits.length === 0 ? (
         <div className="course-map-empty" role="status">
-          <p>「{trimmedQuery}」に一致する単元・論点がありません。</p>
+          <p>
+            {trimmedQuery
+              ? `「${trimmedQuery}」に一致する単元・論点がありません。`
+              : "この進捗に一致する単元・論点がありません。"}
+          </p>
           <button
             type="button"
             className="text-button"
-            onClick={() => onQueryChange("")}
+            onClick={() => {
+              onQueryChange("");
+              setProgressFilter("all");
+            }}
           >
-            検索をクリアして全単元を表示
+            絞り込みをクリアして全単元を表示
           </button>
         </div>
       ) : (
