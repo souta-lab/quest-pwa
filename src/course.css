@@ -342,6 +342,63 @@
   font-size: 12px;
   line-height: 1.8;
 }
+.course-map-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 4px 0 12px;
+  padding: 0 10px 0 12px;
+  border: 1px solid #c7cfdc;
+  border-radius: 8px;
+  background: #f9fafb;
+  color: #526074;
+}
+.course-map-search:focus-within {
+  outline: 3px solid #ffced2;
+  border-color: #9b1323;
+  background: #fff;
+}
+.course-map-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  color: #172333;
+  font-size: 14px;
+  outline: none;
+}
+.course-map-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #526074;
+  cursor: pointer;
+}
+.course-map-search-clear:hover {
+  background: #e8ecf1;
+  color: #172333;
+}
+.course-map-empty {
+  margin: 24px 0 8px;
+  padding: 20px;
+  border: 1px dashed #c7cfdc;
+  border-radius: 8px;
+  background: #f5f7fa;
+  color: #475467;
+  font-size: 13px;
+  line-height: 1.8;
+  text-align: center;
+}
+.course-map-empty p {
+  margin: 0 0 10px;
+}
 .course-unit-list {
   list-style: none;
   padding: 0;

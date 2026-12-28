@@ -7,11 +7,18 @@ import {
   ChevronRight,
   Map,
   RotateCcw,
+  Search,
   Target,
+  X,
 } from "lucide-react";
 import type { overview, publicInstance } from "../worker/engine";
 import type { CourseLesson } from "../worker/course-content";
-import { courseKey, courseSteps, type CourseSelection } from "../shared/course";
+import {
+  courseKey,
+  courseSteps,
+  filterCourseMapUnits,
+  type CourseSelection,
+} from "../shared/course";
 import { subjects } from "../worker/catalog";
 import { api } from "./api";
 import { MathText } from "./MathText";
@@ -40,6 +47,135 @@ export function CourseTrail({
         </li>
       ))}
     </ol>
+  );
+}
+
+export function CourseMap({
+  subjects: subjectIds,
+  subject,
+  onSubjectChange,
+  units,
+  currentKey,
+  query,
+  onQueryChange,
+  onChoose,
+}: {
+  subjects: string[];
+  subject: string;
+  onSubjectChange: (id: string) => void;
+  units: Overview["course"]["units"];
+  currentKey: string;
+  query: string;
+  onQueryChange: (value: string) => void;
+  onChoose: (s: CourseSelection) => void;
+}) {
+  const trimmedQuery = query.trim();
+  const filteredUnits = filterCourseMapUnits(units, subject, query);
+  const matchedLessonCount = filteredUnits.reduce(
+    (sum, item) => sum + item.lessons.length,
+    0,
+  );
+  return (
+    <section className="card course-map" aria-label="学習の地図">
+      <div className="course-subjects" role="group" aria-label="地図の科目">
+        {subjectIds.map((id) => (
+          <button
+            key={id}
+            aria-pressed={subject === id}
+            onClick={() => onSubjectChange(id)}
+          >
+            {subjectName(id)}
+          </button>
+        ))}
+      </div>
+      <div className="course-map-search">
+        <Search size={16} aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+          placeholder="単元名・論点名で絞り込む"
+          aria-label="単元名・論点名を検索"
+        />
+        {query && (
+          <button
+            type="button"
+            className="course-map-search-clear"
+            aria-label="検索をクリア"
+            onClick={() => onQueryChange("")}
+          >
+            <X size={15} />
+          </button>
+        )}
+      </div>
+      {trimmedQuery ? (
+        <p className="muted" role="status">
+          {filteredUnits.length}単元 · {matchedLessonCount}論点が一致
+        </p>
+      ) : (
+        <p className="muted">
+          上から基礎をつなぐ。どこからでも学べる。緑の印は実際の確認を終えた段階。
+        </p>
+      )}
+      {trimmedQuery && filteredUnits.length === 0 ? (
+        <div className="course-map-empty" role="status">
+          <p>「{trimmedQuery}」に一致する単元・論点がありません。</p>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => onQueryChange("")}
+          >
+            検索をクリアして全単元を表示
+          </button>
+        </div>
+      ) : (
+        <ol className="course-unit-list">
+          {filteredUnits.map(({ unit: u, unitNumber, lessons }) => (
+            <li key={u.key}>
+              <div className="course-unit-number">
+                {String(unitNumber).padStart(2, "0")}
+              </div>
+              <div>
+                <h2>{u.topic}</h2>
+                {lessons.map((l) => (
+                  <button
+                    key={l.key}
+                    className={
+                      "course-node " + (currentKey === l.key ? "current" : "")
+                    }
+                    onClick={() => onChoose(l)}
+                  >
+                    <span>
+                      <strong>{l.title}</strong>
+                      <small>
+                        {l.done
+                          ? "後日も確認できた"
+                          : l.stage === 0
+                            ? "教材から理解する"
+                            : l.stage === 1
+                              ? "次は記述で再現"
+                              : l.stage === 2
+                                ? `別問で確認 ${Math.min(2, l.proof)}/2 · 応用 ${Math.min(1, l.transfer)}/1`
+                                : "翌日以降に再確認"}
+                      </small>
+                    </span>
+                    <span
+                      className="course-node-marks"
+                      aria-label={`${l.steps.filter(Boolean).length}/4段階`}
+                    >
+                      {l.steps.map((v, i) => (
+                        <i key={i} className={v ? "done" : ""} />
+                      ))}
+                    </span>
+                    <ChevronRight size={17} />
+                  </button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 
@@ -73,6 +209,7 @@ export function CoursePage({
   } | null>(null);
   const [request, setRequest] = useState<string | null>(null);
   const [subject, setSubject] = useState(selection?.subject ?? o.subjects[0]);
+  const [mapQuery, setMapQuery] = useState("");
   const feedback = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (result)
@@ -213,70 +350,16 @@ export function CoursePage({
         </button>
       )}
       {view === "map" ? (
-        <section className="card course-map" aria-label="学習の地図">
-          <div className="course-subjects" role="group" aria-label="地図の科目">
-            {o.subjects.map((id) => (
-              <button
-                key={id}
-                aria-pressed={subject === id}
-                onClick={() => setSubject(id)}
-              >
-                {subjectName(id)}
-              </button>
-            ))}
-          </div>
-          <p className="muted">
-            上から基礎をつなぐ。どこからでも学べる。緑の印は実際の確認を終えた段階。
-          </p>
-          <ol className="course-unit-list">
-            {c.units
-              .filter((u) => u.subject === subject)
-              .map((u, n) => (
-                <li key={u.key}>
-                  <div className="course-unit-number">
-                    {String(n + 1).padStart(2, "0")}
-                  </div>
-                  <div>
-                    <h2>{u.topic}</h2>
-                    {u.lessons.map((l) => (
-                      <button
-                        key={l.key}
-                        className={
-                          "course-node " +
-                          (current.key === l.key ? "current" : "")
-                        }
-                        onClick={() => choose(l)}
-                      >
-                        <span>
-                          <strong>{l.title}</strong>
-                          <small>
-                            {l.done
-                              ? "後日も確認できた"
-                              : l.stage === 0
-                                ? "教材から理解する"
-                                : l.stage === 1
-                                  ? "次は記述で再現"
-                                  : l.stage === 2
-                                    ? `別問で確認 ${Math.min(2, l.proof)}/2 · 応用 ${Math.min(1, l.transfer)}/1`
-                                    : "翌日以降に再確認"}
-                          </small>
-                        </span>
-                        <span
-                          className="course-node-marks"
-                          aria-label={`${l.steps.filter(Boolean).length}/4段階`}
-                        >
-                          {l.steps.map((v, i) => (
-                            <i key={i} className={v ? "done" : ""} />
-                          ))}
-                        </span>
-                        <ChevronRight size={17} />
-                      </button>
-                    ))}
-                  </div>
-                </li>
-              ))}
-          </ol>
-        </section>
+        <CourseMap
+          subjects={o.subjects}
+          subject={subject}
+          onSubjectChange={setSubject}
+          units={c.units}
+          currentKey={current.key}
+          query={mapQuery}
+          onQueryChange={setMapQuery}
+          onChoose={choose}
+        />
       ) : (
         <>
           <div className="course-breadcrumb">
