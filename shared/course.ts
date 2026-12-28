@@ -29,6 +29,23 @@ export type CourseMapLesson = {
   title: string;
 };
 
+export type CourseProgressFilter = "all" | "not-started" | "in-progress" | "done";
+
+export type CourseProgressStatus = Exclude<CourseProgressFilter, "all">;
+
+export type CourseProgressLesson = CourseMapLesson & {
+  done?: boolean;
+  steps?: readonly boolean[];
+};
+
+export function courseLessonProgress(
+  lesson: CourseProgressLesson,
+): CourseProgressStatus {
+  if (lesson.done) return "done";
+  if (lesson.steps?.some(Boolean)) return "in-progress";
+  return "not-started";
+}
+
 export type CourseMapUnit<L extends CourseMapLesson = CourseMapLesson> = {
   key: string;
   subject: string;
@@ -55,22 +72,26 @@ export function filterCourseMapUnits<
   units: readonly U[],
   subject: string,
   query: string,
+  progress: CourseProgressFilter = "all",
 ): FilteredCourseMapUnit<U, L>[] {
   const subjectUnits = units.filter((u) => u.subject === subject);
   const trimmed = normalizeCourseQuery(query).trim();
-  if (!trimmed) {
+  if (!trimmed && progress === "all") {
     return subjectUnits.map((unit, index) => ({
       unit,
       unitNumber: index + 1,
       lessons: unit.lessons,
     }));
   }
-  const tokens = trimmed.split(/\s+/);
+  const tokens = trimmed ? trimmed.split(/\s+/) : [];
+  const matchesProgress = (lesson: L) =>
+    progress === "all" ||
+    courseLessonProgress(lesson as CourseProgressLesson) === progress;
   const matched: FilteredCourseMapUnit<U, L>[] = [];
   for (let index = 0; index < subjectUnits.length; index++) {
     const unit = subjectUnits[index];
     const normalizedTopic = normalizeCourseQuery(unit.topic);
-    if (tokens.every((t) => normalizedTopic.includes(t))) {
+    if (tokens.every((t) => normalizedTopic.includes(t)) && progress === "all") {
       matched.push({
         unit,
         unitNumber: index + 1,
@@ -79,6 +100,9 @@ export function filterCourseMapUnits<
       continue;
     }
     const lessons = unit.lessons.filter((lesson) => {
+      if (!matchesProgress(lesson)) return false;
+      if (tokens.length === 0) return true;
+      if (tokens.every((t) => normalizedTopic.includes(t))) return true;
       const combined = `${normalizedTopic} ${normalizeCourseQuery(lesson.title)}`;
       return tokens.every((t) => combined.includes(t));
     });
