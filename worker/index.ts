@@ -36,6 +36,7 @@ import {
   invalidatePlans,
 } from "./generation";
 import { subjects } from "./catalog";
+import { buildHistoryExport } from "../shared/history-export";
 import {
   load,
   mutate,
@@ -449,6 +450,7 @@ async function api(req: Request, env: Env, ctx?: ExecutionContext) {
   const user = u!;
   const limits: Record<string, number> = {
     "/api/me": 120,
+    "/api/history-export": 30,
     "/api/answer": 300,
     "/api/profile": 30,
     "/api/next": 300,
@@ -476,6 +478,19 @@ async function api(req: Request, env: Env, ctx?: ExecutionContext) {
       overview: await refreshRanking(env, user.id, snapshot),
       instance: publicInstance(snapshot.state),
     });
+  }
+  if (path === "/api/history-export" && req.method === "GET") {
+    const snapshot = await load(env, user.id);
+    const subjectNames = Object.fromEntries(
+      subjects.map((x) => [x.id, x.name]),
+    );
+    return json(
+      buildHistoryExport({
+        answers: snapshot.state.answers,
+        examRecords: snapshot.state.examRecords,
+        subjectNames,
+      }),
+    );
   }
   if (path === "/api/profile" && req.method === "POST") {
     const b = await body(
