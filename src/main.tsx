@@ -161,9 +161,7 @@ function ListeningPlayer({
             ? `音声を聞く（残り${remaining}回）`
             : "再生回数の上限です"}
       </button>
-      {!supported && (
-        <small>この端末では音声再生に対応していません。</small>
-      )}
+      {!supported && <small>この端末では音声再生に対応していません。</small>}
       {answered && (
         <details className="listening-transcript">
           <summary>スクリプトを見る</summary>
@@ -1369,892 +1367,906 @@ function App() {
         </header>
         <main className={"content " + (page === "quiz" ? "quiz-content" : "")}>
           <Suspense fallback={<p className="muted">読み込んでいます…</p>}>
-          {!online && (
-            <div className="connection-banner" role="alert">
-              通信が切れています。接続が戻ったら同じ操作を再送できます。
-            </div>
-          )}
-          {error && (
-            <div className="error global-error" role="alert">
-              <div className="error-body">
-                {error}
-                {error.startsWith("今出せる問題がありません。") && (
-                  <button
-                    className="button secondary"
-                    disabled={busy}
-                    onClick={enableGenerationAndStart}
-                  >
-                    AI新問生成を有効にして続ける
-                  </button>
-                )}
+            {!online && (
+              <div className="connection-banner" role="alert">
+                通信が切れています。接続が戻ったら同じ操作を再送できます。
               </div>
-              <button onClick={() => setError("")} aria-label="エラーを閉じる">
-                <X size={18} />
-              </button>
-            </div>
-          )}
-          {page === "home" && (
-            <StudyHome
-              o={o}
-              goal={studyGoal}
-              onGoal={chooseGoal}
-              onStart={() => setPage("course")}
-              onPractice={start}
-              onStats={() => setPage("stats")}
-              onSettings={() => setPage("settings")}
-              busy={busy}
-              resuming={!!instance}
-            />
-          )}
-          {page === "course" && (
-            <CoursePage
-              o={o}
-              busy={busy}
-              perform={perform}
-              onSaved={courseSaved}
-              onPractice={() => beginQuiz(true)}
-            />
-          )}
-          {page === "quiz" && waiting && (
-            <section className="card generation-wait" aria-live="polite">
-              <div className="generation-orbit">
-                <Sparkles size={44} />
-              </div>
-              <span className="eyebrow">次の1問</span>
-              <h1>
-                {generation?.plan?.state === "failed"
-                  ? "新問を用意できなかった。"
-                  : "次の1問を、準備中。"}
-              </h1>
-              <p>
-                {generation?.plan?.state === "failed"
-                  ? generation.plan.error
-                  : "準備ができたら、自動で表示します。"}
-              </p>
-              {generation?.plan && (
-                <span className="pill subtle">
-                  {
-                    subjects.find((s) => s.id === generation.plan!.subject)
-                      ?.name
-                  }{" "}
-                  · {generation.plan.topic}
-                </span>
-              )}
-              <p className="muted">準備中はXPブーストの時間を消費しません。</p>
-              <div className="generation-actions">
-                {generation?.plan?.state === "failed" && (
-                  <button
-                    className="button primary"
-                    disabled={busy}
-                    onClick={() =>
-                      perform(async () => {
-                        const g = await api<GenerationStatus>(
-                          "/generation/retry",
-                          {
-                            planId: generation.plan!.id,
-                            requestId: crypto.randomUUID(),
-                          },
-                        );
-                        setGeneration(g);
-                      })
-                    }
-                  >
-                    もう一度作問する
-                  </button>
-                )}
-                <button
-                  className="button outlined"
-                  disabled={busy}
-                  onClick={storedQuestions}
-                >
-                  保存済み問題に切り替える
-                </button>
-                <button
-                  className="button text"
-                  onClick={() => {
-                    setWaiting(false);
-                    setPage("home");
-                  }}
-                >
-                  ホームへ
-                </button>
-              </div>
-            </section>
-          )}
-          {page === "quiz" && instance && (
-            <>
-              <div className="quiz-top">
-                <button
-                  className="text-button"
-                  onClick={finishStudy}
-                  disabled={busy}
-                >
-                  <ArrowLeft size={18} /> 終了・成果を見る
-                </button>
-                <div className="quiz-top-info">
-                  {generation?.enabled && !!generation.buffer?.ready && (
-                    <span className="buffer-indicator">
-                      次の{generation.buffer.ready}問を準備済み
-                    </span>
-                  )}
-                  {o.combo >= 2 && (
-                    <span>
-                      <Flame size={17} /> {o.combo}連続正解
-                    </span>
-                  )}
-                  {o.boostRemaining > 0 && (
-                    <span className="boost-indicator">
-                      <Zap size={16} /> {Math.ceil(o.boostRemaining / 60)}分
-                    </span>
-                  )}
-                  <button
-                    className="icon-button"
-                    aria-label={paused ? "再開" : "一時停止"}
-                    onClick={() => setPaused(!paused)}
-                  >
-                    {paused ? <Play size={19} /> : <Pause size={19} />}
-                  </button>
-                </div>
-              </div>
-              {!questionCourse && (
-                <div
-                  className={
-                    "focus-progress " +
-                    (progress.reached ? "goal-complete" : "")
-                  }
-                  aria-label="今回の小さな目標"
-                >
-                  <span>
-                    {progress.reached ? (
-                      <Check size={17} />
-                    ) : (
-                      <Target size={17} />
-                    )}{" "}
-                    {progress.reached ? "目安を達成" : `まず${progress.goal}問`}
-                  </span>
-                  <strong>
-                    {Math.min(progress.done, progress.goal)} / {progress.goal}
-                    <small>
-                      今回 {progress.total}問 · +{progress.xp} XP
-                    </small>
-                  </strong>
-                  <progress
-                    aria-label="今回の目安まで"
-                    max={progress.goal}
-                    value={Math.min(progress.done, progress.goal)}
-                  />
-                </div>
-              )}
-              <div className={"quiz-grid " + (notes ? "with-notes" : "")}>
-                <section
-                  className={
-                    "question-card question-enter " +
-                    (questionCourse ? "course-question" : "")
-                  }
-                  key={instance.id}
-                  data-instance-id={instance.id}
-                >
-                  <div className="question-meta">
-                    <span
-                      className="subject-badge"
-                      style={{
-                        background: subjects.find(
-                          (s) => s.id === instance.question.subject,
-                        )?.color,
-                      }}
+            )}
+            {error && (
+              <div className="error global-error" role="alert">
+                <div className="error-body">
+                  {error}
+                  {error.startsWith("今出せる問題がありません。") && (
+                    <button
+                      className="button secondary"
+                      disabled={busy}
+                      onClick={enableGenerationAndStart}
                     >
-                      {
-                        subjects.find((s) => s.id === instance.question.subject)
-                          ?.name
-                      }
-                    </span>
-                    <span>
-                      {instance.dueReview
-                        ? "復習"
-                        : o.bySubject.find(
-                              (x) => x.id === instance.question.subject,
-                            )?.answered === 0
-                          ? "初めての科目"
-                          : "新問"}
-                    </span>
-                    <span className="difficulty">
-                      {"●".repeat(instance.question.difficulty)}
-                      {"○".repeat(3 - instance.question.difficulty)}
-                    </span>
-                  </div>
-                  <span className="question-topic">
-                    {instance.question.topic}
+                      AI新問生成を有効にして続ける
+                    </button>
+                  )}
+                </div>
+                <button
+                  onClick={() => setError("")}
+                  aria-label="エラーを閉じる"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            )}
+            {page === "home" && (
+              <StudyHome
+                o={o}
+                goal={studyGoal}
+                onGoal={chooseGoal}
+                onStart={() => setPage("course")}
+                onPractice={start}
+                onStats={() => setPage("stats")}
+                onSettings={() => setPage("settings")}
+                busy={busy}
+                resuming={!!instance}
+              />
+            )}
+            {page === "course" && (
+              <CoursePage
+                o={o}
+                busy={busy}
+                perform={perform}
+                onSaved={courseSaved}
+                onPractice={() => beginQuiz(true)}
+              />
+            )}
+            {page === "quiz" && waiting && (
+              <section className="card generation-wait" aria-live="polite">
+                <div className="generation-orbit">
+                  <Sparkles size={44} />
+                </div>
+                <span className="eyebrow">次の1問</span>
+                <h1>
+                  {generation?.plan?.state === "failed"
+                    ? "新問を用意できなかった。"
+                    : "次の1問を、準備中。"}
+                </h1>
+                <p>
+                  {generation?.plan?.state === "failed"
+                    ? generation.plan.error
+                    : "準備ができたら、自動で表示します。"}
+                </p>
+                {generation?.plan && (
+                  <span className="pill subtle">
+                    {
+                      subjects.find((s) => s.id === generation.plan!.subject)
+                        ?.name
+                    }{" "}
+                    · {generation.plan.topic}
                   </span>
-                  <details className="question-details">
-                    <summary>
-                      問題の詳細
-                      {instance.question.generation ? " · AI生成" : ""}
-                    </summary>
-                    <p>
-                      作問目安 {instance.question.expectedSeconds}秒 ·
-                      制限時間なし
-                    </p>
-                    {instance.question.generation && (
-                      <>
-                        <p>
-                          AI生成・解答チェック済み。共有には運営の承認が必要です。
-                        </p>
-                        <label>
-                          気になる点
-                          <select
-                            value={reportReason}
-                            onChange={(e) =>
-                              setReportReason(e.currentTarget.value)
-                            }
-                          >
-                            <option>問題・正解に誤りがある</option>
-                            <option>解説が不適切</option>
-                            <option>曖昧で正解を選べない</option>
-                            <option>範囲外・不適切な内容</option>
-                          </select>
-                        </label>
-                        <button
-                          className="button text generated-report"
-                          disabled={busy}
-                          onClick={() =>
-                            perform(async () => {
-                              const reason = reportReason;
-                              const result = await api("/questions/report", {
-                                questionId: instance.questionId,
-                                reason,
-                              });
-                              setMe((m) =>
-                                m ? { ...m, overview: result.overview } : m,
-                              );
-                              setPreparedNext(null);
-                              setToast(
-                                "報告を受け付けました。あなたへの出題から外しました。",
-                              );
-                              receiveNext(
-                                await api("/next", { advance: true }),
-                              );
-                            })
-                          }
-                        >
-                          問題を報告して次へ
-                        </button>
-                      </>
+                )}
+                <p className="muted">
+                  準備中はXPブーストの時間を消費しません。
+                </p>
+                <div className="generation-actions">
+                  {generation?.plan?.state === "failed" && (
+                    <button
+                      className="button primary"
+                      disabled={busy}
+                      onClick={() =>
+                        perform(async () => {
+                          const g = await api<GenerationStatus>(
+                            "/generation/retry",
+                            {
+                              planId: generation.plan!.id,
+                              requestId: crypto.randomUUID(),
+                            },
+                          );
+                          setGeneration(g);
+                        })
+                      }
+                    >
+                      もう一度作問する
+                    </button>
+                  )}
+                  <button
+                    className="button outlined"
+                    disabled={busy}
+                    onClick={storedQuestions}
+                  >
+                    保存済み問題に切り替える
+                  </button>
+                  <button
+                    className="button text"
+                    onClick={() => {
+                      setWaiting(false);
+                      setPage("home");
+                    }}
+                  >
+                    ホームへ
+                  </button>
+                </div>
+              </section>
+            )}
+            {page === "quiz" && instance && (
+              <>
+                <div className="quiz-top">
+                  <button
+                    className="text-button"
+                    onClick={finishStudy}
+                    disabled={busy}
+                  >
+                    <ArrowLeft size={18} /> 終了・成果を見る
+                  </button>
+                  <div className="quiz-top-info">
+                    {generation?.enabled && !!generation.buffer?.ready && (
+                      <span className="buffer-indicator">
+                        次の{generation.buffer.ready}問を準備済み
+                      </span>
                     )}
-                  </details>
-                  {instance.study && !instance.courseLesson && (
-                    <p className="study-context">
-                      <span>{practiceNames[instance.study.kind]}</span>
-                      {instance.study.reason}
-                    </p>
-                  )}
-                  {!instance.answered && !instance.courseLesson && (
-                    <FoundationPanel
-                      key={instance.id}
-                      instance={instance}
-                      perform={perform}
-                      onInstance={setInstance}
-                    />
-                  )}
-                  {questionCourse && (
-                    <div className="quiz-course-context">
-                      <button
-                        className="text-button"
-                        disabled={busy}
-                        onClick={() => setPage("course")}
-                      >
-                        <Layers size={15} />
-                        {questionCourse.title}
-                        <ChevronRight size={14} />
-                      </button>
-                      <CourseTrail steps={questionCourse.steps} compact />
-                      {instance.answered && (
-                        <small>
-                          別問の自力確認 {Math.min(2, questionCourse.proof)}/2 ·
-                          応用 {Math.min(1, questionCourse.transfer)}/1
-                        </small>
-                      )}
-                    </div>
-                  )}
-                  {instance.question.listening && (
-                    <ListeningPlayer
-                      key={instance.id}
-                      listening={instance.question.listening}
-                      answered={!!instance.answered}
-                    />
-                  )}
-                  <div
-                    className="question-stem"
-                    ref={questionRef}
-                    tabIndex={-1}
-                    role="group"
-                    aria-label="問題文"
-                  >
-                    <StudyContent text={instance.question.stem} />
+                    {o.combo >= 2 && (
+                      <span>
+                        <Flame size={17} /> {o.combo}連続正解
+                      </span>
+                    )}
+                    {o.boostRemaining > 0 && (
+                      <span className="boost-indicator">
+                        <Zap size={16} /> {Math.ceil(o.boostRemaining / 60)}分
+                      </span>
+                    )}
+                    <button
+                      className="icon-button"
+                      aria-label={paused ? "再開" : "一時停止"}
+                      onClick={() => setPaused(!paused)}
+                    >
+                      {paused ? <Play size={19} /> : <Pause size={19} />}
+                    </button>
                   </div>
-                  <RecallGate
+                </div>
+                {!questionCourse && (
+                  <div
+                    className={
+                      "focus-progress " +
+                      (progress.reached ? "goal-complete" : "")
+                    }
+                    aria-label="今回の小さな目標"
+                  >
+                    <span>
+                      {progress.reached ? (
+                        <Check size={17} />
+                      ) : (
+                        <Target size={17} />
+                      )}{" "}
+                      {progress.reached
+                        ? "目安を達成"
+                        : `まず${progress.goal}問`}
+                    </span>
+                    <strong>
+                      {Math.min(progress.done, progress.goal)} / {progress.goal}
+                      <small>
+                        今回 {progress.total}問 · +{progress.xp} XP
+                      </small>
+                    </strong>
+                    <progress
+                      aria-label="今回の目安まで"
+                      max={progress.goal}
+                      value={Math.min(progress.done, progress.goal)}
+                    />
+                  </div>
+                )}
+                <div className={"quiz-grid " + (notes ? "with-notes" : "")}>
+                  <section
+                    className={
+                      "question-card question-enter " +
+                      (questionCourse ? "course-question" : "")
+                    }
                     key={instance.id}
-                    instance={instance}
-                    busy={busy || paused}
-                    perform={perform}
-                    onInstance={setInstance}
-                  />
-                  {(!!instance.answered || !!instance.responseMode) && (
-                    <div
-                      className="answer-options"
-                      role="group"
-                      aria-label="答えを1つ選ぶ"
-                    >
-                      {instance.question.options.map((option, index) => {
-                        const r = instance.answered;
-                        const isRight = r && option.id === r.correctOption,
-                          isWrong = r && !r.correct && option.id === r.option;
-                        return (
-                          <button
-                            key={option.id}
-                            style={
-                              {
-                                "--option-delay": `${index * 35}ms`,
-                              } as React.CSSProperties
-                            }
-                            disabled={busy || !!r || paused}
-                            aria-label={`${String.fromCharCode(65 + index)} ${option.text}${isRight ? " 正解の選択肢" : isWrong ? " 選んだ答え・不正解" : ""}`}
-                            className={
-                              "option " +
-                              (isRight ? "correct" : isWrong ? "wrong" : "")
-                            }
-                            onClick={() => submit(option.id)}
-                          >
-                            <span className="option-letter">
-                              {String.fromCharCode(65 + index)}
-                            </span>
-                            <span>
-                              <MathText text={option.text} />
-                            </span>
-                            {isRight ? (
-                              <Check size={22} />
-                            ) : isWrong ? (
-                              <X size={22} />
-                            ) : (
-                              <small>{index + 1}</small>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {!instance.answered ? (
-                    <div className="question-tools">
-                      <button
-                        className="text-button"
-                        disabled={busy || paused}
-                        onClick={() => submit(null)}
-                      >
-                        わからない · 答えを見る
-                      </button>
-                      <div>
-                        <button
-                          className={"tool-button " + (notes ? "selected" : "")}
-                          onClick={() => setNotes(!notes)}
-                        >
-                          <PenLine size={18} /> メモ
-                        </button>
-                        <button
-                          className="tool-button hint-trigger"
-                          onClick={() => void openHint()}
-                        >
-                          <Lightbulb size={18} /> ヒント
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div
-                      className={
-                        "answer-result " +
-                        (instance.answered.correct ? "right" : "incorrect")
-                      }
-                      role="status"
-                    >
-                      <div className="result-title">
-                        <span>
-                          {instance.answered.correct ? (
-                            <Check size={26} />
-                          ) : (
-                            <BookOpen size={26} />
-                          )}
-                        </span>
-                        <div>
-                          <span className="result-kicker">
-                            {instance.answered.correct
-                              ? "TAKEN BACK"
-                              : "WEAK POINT / EXPOSED"}
-                          </span>
-                          <h3>
-                            {instance.answered.correct
-                              ? "正解。ひとつ、奪還。"
-                              : "弱点、暴いた。次は取る。"}
-                          </h3>
-                          <p>
-                            +{instance.answered.xp} XP{" "}
-                            {instance.answered.correct &&
-                              !instance.hint &&
-                              instance.answered.responseMode !==
-                                "recognition" &&
-                              instance.answered.learning > 0 &&
-                              "· ヒントなし学習ボーナス"}
-                          </p>
-                        </div>
-                      </div>
-                      {reward?.id === instance.answered.id && (
-                        <RewardEffects
-                          key={reward.id}
-                          reward={reward}
-                          motion={o.settings.motion}
-                        />
-                      )}
-                      <p className="feedback-detail">
-                        {instance.answered.forgot
-                          ? "覚えていなかったと記録した。復習で確認できる。"
-                          : instance.answered.correct
-                            ? instance.answered.responseMode === "recognition"
-                              ? "選択肢を使って正解。学習の記録に残し、論点の自力確認は別の問いで確かめる。"
-                              : instance.hint
-                                ? "ヒントを使って正解。次は自力で取り切るために、考え方を持ち帰ろう。"
-                                : instance.dueReview
-                                  ? "前に解いた問題を、ヒントなしで思い出せた。"
-                                  : "先に考えた答え・根拠を、ヒントなしの正解につなげた。別の問いでも確かめよう。"
-                            : `次に「${instance.question.topic}」が出たときに取れるよう、解説で考え方をつかもう。`}
-                      </p>
-                      <Reflection
-                        instance={instance}
-                        busy={busy}
-                        perform={perform}
-                        onSaved={(r) => {
-                          setMe({ ...me, overview: r.overview });
-                          if (r.instance?.id === instance.id)
-                            setInstance(r.instance);
+                    data-instance-id={instance.id}
+                  >
+                    <div className="question-meta">
+                      <span
+                        className="subject-badge"
+                        style={{
+                          background: subjects.find(
+                            (s) => s.id === instance.question.subject,
+                          )?.color,
                         }}
-                      />
-                      {progress.reached && (
-                        <div className="checkpoint-note">
-                          <Check size={18} />
-                          <span>
-                            {progress.goal}
-                            問、一区切り。続けるか、ここで終えるかを選べる。
-                          </span>
-                        </div>
-                      )}
-                      {questionCourse?.steps[2] && (
-                        <div className="course-application-complete">
-                          <Check size={19} />
-                          <div>
-                            <strong>別問で使う段階を、クリア。</strong>
-                            <p>
-                              次は24時間以上空けて確認する。別の論点にも進める。
-                            </p>
-                            <button
-                              className="text-button"
-                              onClick={() => setPage("course")}
+                      >
+                        {
+                          subjects.find(
+                            (s) => s.id === instance.question.subject,
+                          )?.name
+                        }
+                      </span>
+                      <span>
+                        {instance.dueReview
+                          ? "復習"
+                          : o.bySubject.find(
+                                (x) => x.id === instance.question.subject,
+                              )?.answered === 0
+                            ? "初めての科目"
+                            : "新問"}
+                      </span>
+                      <span className="difficulty">
+                        {"●".repeat(instance.question.difficulty)}
+                        {"○".repeat(3 - instance.question.difficulty)}
+                      </span>
+                    </div>
+                    <span className="question-topic">
+                      {instance.question.topic}
+                    </span>
+                    <details className="question-details">
+                      <summary>
+                        問題の詳細
+                        {instance.question.generation ? " · AI生成" : ""}
+                      </summary>
+                      <p>
+                        作問目安 {instance.question.expectedSeconds}秒 ·
+                        制限時間なし
+                      </p>
+                      {instance.question.generation && (
+                        <>
+                          <p>
+                            AI生成・解答チェック済み。共有には運営の承認が必要です。
+                          </p>
+                          <label>
+                            気になる点
+                            <select
+                              value={reportReason}
+                              onChange={(e) =>
+                                setReportReason(e.currentTarget.value)
+                              }
                             >
-                              学習ルートを見る
-                              <ArrowRight size={15} />
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                      <div className="result-actions">
-                        <button
-                          className="button primary"
-                          disabled={busy}
-                          onClick={
-                            questionCourse?.steps[2]
-                              ? () => setPage("course")
-                              : advance
-                          }
-                          ref={nextButtonRef}
-                        >
-                          {questionCourse?.steps[2]
-                            ? "次の知識へ進む"
-                            : progress.reached
-                              ? `もう${progress.goal}問続ける`
-                              : "次の1問へ"}{" "}
-                          <ArrowRight size={18} />
-                        </button>
-                        {progress.reached && (
+                              <option>問題・正解に誤りがある</option>
+                              <option>解説が不適切</option>
+                              <option>曖昧で正解を選べない</option>
+                              <option>範囲外・不適切な内容</option>
+                            </select>
+                          </label>
                           <button
-                            className="button outlined checkpoint-finish"
-                            onClick={finishStudy}
+                            className="button text generated-report"
                             disabled={busy}
-                          >
-                            ここで終える
-                          </button>
-                        )}
-                        <small className="next-readiness" role="status">
-                          {preparedNext?.previousId === instance.id
-                            ? generation?.buffer?.ready
-                              ? `次の${generation.buffer.ready}問を準備済み`
-                              : "次の問題は準備済み"
-                            : preparationError ||
-                              (generation?.plan?.state === "failed"
-                                ? "新問の準備を停止中"
-                                : "次の問題を準備中")}
-                        </small>
-                        <button
-                          className="text-button"
-                          onClick={() => setExplain(!explain)}
-                        >
-                          {explain ? "解説を閉じる" : "解説を読む"}
-                        </button>
-                        {instance.answered.correct && (
-                          <button
-                            className="text-button forgot"
-                            disabled={busy || instance.answered.forgot}
                             onClick={() =>
                               perform(async () => {
-                                const r = await api("/forget", {
-                                  instanceId: instance.id,
+                                const reason = reportReason;
+                                const result = await api("/questions/report", {
+                                  questionId: instance.questionId,
+                                  reason,
                                 });
-                                setInstance(r.instance);
-                                setMe({ ...me, overview: r.overview });
+                                setMe((m) =>
+                                  m ? { ...m, overview: result.overview } : m,
+                                );
+                                setPreparedNext(null);
                                 setToast(
-                                  "復習に戻しました。XP・コンボはそのまま。",
+                                  "報告を受け付けました。あなたへの出題から外しました。",
+                                );
+                                receiveNext(
+                                  await api("/next", { advance: true }),
                                 );
                               })
                             }
                           >
-                            {instance.answered.forgot
-                              ? "復習に戻しました"
-                              : "覚えてなかった"}
+                            問題を報告して次へ
                           </button>
-                        )}
-                      </div>
-                      {instance.answered.xp === 0 && (
-                        <small className="muted">
-                          予定分を終えた追加練習です。XPは初回と期日復習で獲得できます。ドロップは毎問抽選します。
-                        </small>
+                        </>
                       )}
-                    </div>
-                  )}
-                  {explain && instance.answered && (
-                    <section className="explanation">
-                      <span className="eyebrow">答えの考え方</span>
-                      <p>
-                        <MathText text={instance.answered.explanation} />
+                    </details>
+                    {instance.study && !instance.courseLesson && (
+                      <p className="study-context">
+                        <span>{practiceNames[instance.study.kind]}</span>
+                        {instance.study.reason}
                       </p>
-                      <small>
-                        次の復習：
-                        {new Date(instance.answered.due).toLocaleString(
-                          "ja-JP",
+                    )}
+                    {!instance.answered && !instance.courseLesson && (
+                      <FoundationPanel
+                        key={instance.id}
+                        instance={instance}
+                        perform={perform}
+                        onInstance={setInstance}
+                      />
+                    )}
+                    {questionCourse && (
+                      <div className="quiz-course-context">
+                        <button
+                          className="text-button"
+                          disabled={busy}
+                          onClick={() => setPage("course")}
+                        >
+                          <Layers size={15} />
+                          {questionCourse.title}
+                          <ChevronRight size={14} />
+                        </button>
+                        <CourseTrail steps={questionCourse.steps} compact />
+                        {instance.answered && (
+                          <small>
+                            別問の自力確認 {Math.min(2, questionCourse.proof)}/2
+                            · 応用 {Math.min(1, questionCourse.transfer)}/1
+                          </small>
                         )}
-                      </small>
-                      <button
-                        className="text-button"
-                        onClick={() => void openHint()}
-                      >
-                        考え方のヒントを見る <ArrowUpRight size={16} />
-                      </button>
-                    </section>
-                  )}
-                  {paused && (
-                    <div className="pause-cover">
-                      <Pause size={36} />
-                      <h2>ひとやすみ。</h2>
-                      <p>ブーストの時間も止まります。</p>
-                      <button
-                        className="button primary"
-                        onClick={() => setPaused(false)}
-                      >
-                        再開する <Play size={18} />
-                      </button>
-                    </div>
-                  )}
-                </section>
-                {notes && (
-                  <aside className="quiz-side">
-                    <Notebook
-                      key={instance.id}
-                      id={instance.id}
-                      initial={instance.note}
-                    />
-                  </aside>
-                )}
-              </div>
-            </>
-          )}
-          {page === "summary" && (
-            <div className="summary">
-              <span className="summary-icon">
-                <Sparkles size={48} />
-              </span>
-              <span className="eyebrow">YOUR COMEBACK / RECORDED</span>
-              <h1>
-                {progress.total
-                  ? `${progress.total}問ぶん、反撃を刻んだ。`
-                  : "反撃の続きは、残してある。"}
-              </h1>
-              <p className="muted">
-                {progress.total
-                  ? "今日の記録を、次の挑戦へ。時間を空けた復習で、自力で取れるか確かめよう。"
-                  : "問題は保存済み。再開するときは、続きの1問から。"}
-              </p>
-              <div className="summary-metrics">
-                <div>
-                  <b>{progress.total}</b>
-                  <span>解いた問題</span>
-                </div>
-                <div>
-                  <b>+{progress.xp}</b>
-                  <span>獲得XP</span>
-                </div>
-                <div>
-                  <b>Lv.{o.level}</b>
-                  <span>現在のレベル</span>
-                </div>
-              </div>
-              {progress.total > 0 && (
-                <p className="summary-learning">
-                  新しく取り組んだ問題 {progress.newQuestions}問
-                  {progress.recalled > 0 &&
-                    ` · ヒントなしで思い出せた復習 ${progress.recalled}問`}
-                </p>
-              )}
-              {o.course.active && (
-                <section className="card summary-course">
-                  <span className="eyebrow">知識の現在地</span>
-                  <h2>{o.course.active.title}</h2>
-                  <CourseTrail steps={o.course.active.steps} />
-                  <p>
-                    別問の自力確認 {Math.min(2, o.course.active.proof)}/2 · 応用{" "}
-                    {Math.min(1, o.course.active.transfer)}/1
-                  </p>
-                  <button
-                    className="button primary"
-                    onClick={() => setPage("course")}
-                  >
-                    学習ルートへ
-                    <ArrowRight size={17} />
-                  </button>
-                </section>
-              )}
-              <div className="notice">
-                <ShieldCheck size={20} /> 学習記録は保存済みです。
-              </div>
-              <div className="summary-actions">
-                <button className="button outlined" onClick={start}>
-                  もう少し解く <ArrowRight size={18} />
-                </button>
-                <button
-                  className="button primary"
-                  onClick={() => setPage("home")}
-                >
-                  ホームへ
-                </button>
-              </div>
-            </div>
-          )}
-          {page === "stats" && (
-            <LearningProgress
-              o={o}
-              busy={busy}
-              perform={perform}
-              onOverview={(overview) => setMe({ ...me, overview })}
-            />
-          )}
-          {page === "items" && (
-            <>
-              <PageHeading
-                eyebrow="YOUR INVENTORY"
-                title="加速しろ。"
-                description="解いた先に、ときどき届くレアドロップ。次のレベルへ加速する。"
-              />
-              <section className="boost-card">
-                <div className="boost-art">
-                  <Zap size={70} fill="currentColor" />
-                  <span>×1.5</span>
-                </div>
-                <div>
-                  <span className="pill orange">RARE · XP BOOST</span>
-                  <h2>オーバードライブ</h2>
-                  <p>
-                    獲得XPが1.5倍に。効果はプレイ時間10分。
-                    <br />
-                    離席中やアプリを閉じた間は、時間が止まります。
-                  </p>
-                  <strong>所持数 {o.inventory}個</strong>
-                  <button
-                    className="button primary"
-                    disabled={busy || o.inventory === 0 || o.boostRemaining > 0}
-                    onClick={() =>
-                      perform(async () => {
-                        const updated = await api("/boost", {});
-                        setMe({ ...me, overview: updated });
-                        setToast(
-                          "ブーストを使用しました。次の問題からXP1.5倍！",
-                        );
-                      })
-                    }
-                  >
-                    {o.boostRemaining > 0
-                      ? `使用中 · 残り${Math.ceil(o.boostRemaining / 60)}分`
-                      : "ブーストを使う"}
-                    <Zap size={18} />
-                  </button>
-                </div>
-              </section>
-              <p className="muted inventory-note">
-                初期ドロップ率：2.5%（調整予定）。すべての回答完了時に抽選。確定獲得の天井はありません。ブーストはレベル育成に反映します。
-              </p>
-            </>
-          )}
-          {page === "ranking" && (
-            <>
-              <PageHeading
-                eyebrow="THE LEADERBOARD"
-                title="順番は、変えられる。"
-                description="同じ受験科目構成の人と、問題難度を考慮した暫定レートで比較。"
-              />
-              <section className="card">
-                <div className="section-title">
-                  <h3>実力ランキング</h3>
-                  <span className="pill subtle">初見・ヒントなし10問以上</span>
-                </div>
-                {!ranking ? (
-                  <p className="empty">読み込み中…</p>
-                ) : ranking.rankings.length ? (
-                  <div className="leaderboard">
-                    {ranking.rankings.map((r: any, i: number) => (
-                      <div key={i}>
-                        <b>#{i + 1}</b>
-                        <span>{r.name}</span>
-                        <span className="pill subtle">{r.rank}</span>
-                        <strong>{r.rating}</strong>
                       </div>
-                    ))}
+                    )}
+                    {instance.question.listening && (
+                      <ListeningPlayer
+                        key={instance.id}
+                        listening={instance.question.listening}
+                        answered={!!instance.answered}
+                      />
+                    )}
+                    <div
+                      className="question-stem"
+                      ref={questionRef}
+                      tabIndex={-1}
+                      role="group"
+                      aria-label="問題文"
+                    >
+                      <StudyContent text={instance.question.stem} />
+                    </div>
+                    <RecallGate
+                      key={instance.id}
+                      instance={instance}
+                      busy={busy || paused}
+                      perform={perform}
+                      onInstance={setInstance}
+                    />
+                    {(!!instance.answered || !!instance.responseMode) && (
+                      <div
+                        className="answer-options"
+                        role="group"
+                        aria-label="答えを1つ選ぶ"
+                      >
+                        {instance.question.options.map((option, index) => {
+                          const r = instance.answered;
+                          const isRight = r && option.id === r.correctOption,
+                            isWrong = r && !r.correct && option.id === r.option;
+                          return (
+                            <button
+                              key={option.id}
+                              style={
+                                {
+                                  "--option-delay": `${index * 35}ms`,
+                                } as React.CSSProperties
+                              }
+                              disabled={busy || !!r || paused}
+                              aria-label={`${String.fromCharCode(65 + index)} ${option.text}${isRight ? " 正解の選択肢" : isWrong ? " 選んだ答え・不正解" : ""}`}
+                              className={
+                                "option " +
+                                (isRight ? "correct" : isWrong ? "wrong" : "")
+                              }
+                              onClick={() => submit(option.id)}
+                            >
+                              <span className="option-letter">
+                                {String.fromCharCode(65 + index)}
+                              </span>
+                              <span>
+                                <MathText text={option.text} />
+                              </span>
+                              {isRight ? (
+                                <Check size={22} />
+                              ) : isWrong ? (
+                                <X size={22} />
+                              ) : (
+                                <small>{index + 1}</small>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {!instance.answered ? (
+                      <div className="question-tools">
+                        <button
+                          className="text-button"
+                          disabled={busy || paused}
+                          onClick={() => submit(null)}
+                        >
+                          わからない · 答えを見る
+                        </button>
+                        <div>
+                          <button
+                            className={
+                              "tool-button " + (notes ? "selected" : "")
+                            }
+                            onClick={() => setNotes(!notes)}
+                          >
+                            <PenLine size={18} /> メモ
+                          </button>
+                          <button
+                            className="tool-button hint-trigger"
+                            onClick={() => void openHint()}
+                          >
+                            <Lightbulb size={18} /> ヒント
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div
+                        className={
+                          "answer-result " +
+                          (instance.answered.correct ? "right" : "incorrect")
+                        }
+                        role="status"
+                      >
+                        <div className="result-title">
+                          <span>
+                            {instance.answered.correct ? (
+                              <Check size={26} />
+                            ) : (
+                              <BookOpen size={26} />
+                            )}
+                          </span>
+                          <div>
+                            <span className="result-kicker">
+                              {instance.answered.correct
+                                ? "TAKEN BACK"
+                                : "WEAK POINT / EXPOSED"}
+                            </span>
+                            <h3>
+                              {instance.answered.correct
+                                ? "正解。ひとつ、奪還。"
+                                : "弱点、暴いた。次は取る。"}
+                            </h3>
+                            <p>
+                              +{instance.answered.xp} XP{" "}
+                              {instance.answered.correct &&
+                                !instance.hint &&
+                                instance.answered.responseMode !==
+                                  "recognition" &&
+                                instance.answered.learning > 0 &&
+                                "· ヒントなし学習ボーナス"}
+                            </p>
+                          </div>
+                        </div>
+                        {reward?.id === instance.answered.id && (
+                          <RewardEffects
+                            key={reward.id}
+                            reward={reward}
+                            motion={o.settings.motion}
+                          />
+                        )}
+                        <p className="feedback-detail">
+                          {instance.answered.forgot
+                            ? "覚えていなかったと記録した。復習で確認できる。"
+                            : instance.answered.correct
+                              ? instance.answered.responseMode === "recognition"
+                                ? "選択肢を使って正解。学習の記録に残し、論点の自力確認は別の問いで確かめる。"
+                                : instance.hint
+                                  ? "ヒントを使って正解。次は自力で取り切るために、考え方を持ち帰ろう。"
+                                  : instance.dueReview
+                                    ? "前に解いた問題を、ヒントなしで思い出せた。"
+                                    : "先に考えた答え・根拠を、ヒントなしの正解につなげた。別の問いでも確かめよう。"
+                              : `次に「${instance.question.topic}」が出たときに取れるよう、解説で考え方をつかもう。`}
+                        </p>
+                        <Reflection
+                          instance={instance}
+                          busy={busy}
+                          perform={perform}
+                          onSaved={(r) => {
+                            setMe({ ...me, overview: r.overview });
+                            if (r.instance?.id === instance.id)
+                              setInstance(r.instance);
+                          }}
+                        />
+                        {progress.reached && (
+                          <div className="checkpoint-note">
+                            <Check size={18} />
+                            <span>
+                              {progress.goal}
+                              問、一区切り。続けるか、ここで終えるかを選べる。
+                            </span>
+                          </div>
+                        )}
+                        {questionCourse?.steps[2] && (
+                          <div className="course-application-complete">
+                            <Check size={19} />
+                            <div>
+                              <strong>別問で使う段階を、クリア。</strong>
+                              <p>
+                                次は24時間以上空けて確認する。別の論点にも進める。
+                              </p>
+                              <button
+                                className="text-button"
+                                onClick={() => setPage("course")}
+                              >
+                                学習ルートを見る
+                                <ArrowRight size={15} />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        <div className="result-actions">
+                          <button
+                            className="button primary"
+                            disabled={busy}
+                            onClick={
+                              questionCourse?.steps[2]
+                                ? () => setPage("course")
+                                : advance
+                            }
+                            ref={nextButtonRef}
+                          >
+                            {questionCourse?.steps[2]
+                              ? "次の知識へ進む"
+                              : progress.reached
+                                ? `もう${progress.goal}問続ける`
+                                : "次の1問へ"}{" "}
+                            <ArrowRight size={18} />
+                          </button>
+                          {progress.reached && (
+                            <button
+                              className="button outlined checkpoint-finish"
+                              onClick={finishStudy}
+                              disabled={busy}
+                            >
+                              ここで終える
+                            </button>
+                          )}
+                          <small className="next-readiness" role="status">
+                            {preparedNext?.previousId === instance.id
+                              ? generation?.buffer?.ready
+                                ? `次の${generation.buffer.ready}問を準備済み`
+                                : "次の問題は準備済み"
+                              : preparationError ||
+                                (generation?.plan?.state === "failed"
+                                  ? "新問の準備を停止中"
+                                  : "次の問題を準備中")}
+                          </small>
+                          <button
+                            className="text-button"
+                            onClick={() => setExplain(!explain)}
+                          >
+                            {explain ? "解説を閉じる" : "解説を読む"}
+                          </button>
+                          {instance.answered.correct && (
+                            <button
+                              className="text-button forgot"
+                              disabled={busy || instance.answered.forgot}
+                              onClick={() =>
+                                perform(async () => {
+                                  const r = await api("/forget", {
+                                    instanceId: instance.id,
+                                  });
+                                  setInstance(r.instance);
+                                  setMe({ ...me, overview: r.overview });
+                                  setToast(
+                                    "復習に戻しました。XP・コンボはそのまま。",
+                                  );
+                                })
+                              }
+                            >
+                              {instance.answered.forgot
+                                ? "復習に戻しました"
+                                : "覚えてなかった"}
+                            </button>
+                          )}
+                        </div>
+                        {instance.answered.xp === 0 && (
+                          <small className="muted">
+                            予定分を終えた追加練習です。XPは初回と期日復習で獲得できます。ドロップは毎問抽選します。
+                          </small>
+                        )}
+                      </div>
+                    )}
+                    {explain && instance.answered && (
+                      <section className="explanation">
+                        <span className="eyebrow">答えの考え方</span>
+                        <p>
+                          <MathText text={instance.answered.explanation} />
+                        </p>
+                        <small>
+                          次の復習：
+                          {new Date(instance.answered.due).toLocaleString(
+                            "ja-JP",
+                          )}
+                        </small>
+                        <button
+                          className="text-button"
+                          onClick={() => void openHint()}
+                        >
+                          考え方のヒントを見る <ArrowUpRight size={16} />
+                        </button>
+                      </section>
+                    )}
+                    {paused && (
+                      <div className="pause-cover">
+                        <Pause size={36} />
+                        <h2>ひとやすみ。</h2>
+                        <p>ブーストの時間も止まります。</p>
+                        <button
+                          className="button primary"
+                          onClick={() => setPaused(false)}
+                        >
+                          再開する <Play size={18} />
+                        </button>
+                      </div>
+                    )}
+                  </section>
+                  {notes && (
+                    <aside className="quiz-side">
+                      <Notebook
+                        key={instance.id}
+                        id={instance.id}
+                        initial={instance.note}
+                      />
+                    </aside>
+                  )}
+                </div>
+              </>
+            )}
+            {page === "summary" && (
+              <div className="summary">
+                <span className="summary-icon">
+                  <Sparkles size={48} />
+                </span>
+                <span className="eyebrow">YOUR COMEBACK / RECORDED</span>
+                <h1>
+                  {progress.total
+                    ? `${progress.total}問ぶん、反撃を刻んだ。`
+                    : "反撃の続きは、残してある。"}
+                </h1>
+                <p className="muted">
+                  {progress.total
+                    ? "今日の記録を、次の挑戦へ。時間を空けた復習で、自力で取れるか確かめよう。"
+                    : "問題は保存済み。再開するときは、続きの1問から。"}
+                </p>
+                <div className="summary-metrics">
+                  <div>
+                    <b>{progress.total}</b>
+                    <span>解いた問題</span>
                   </div>
-                ) : (
-                  <div className="empty">
-                    <Trophy size={38} />
-                    <h3>最初の記録を、刻もう。</h3>
-                    <p>
-                      初見・ヒントなしの回答が10問集まると参加します。
-                      <br />
-                      架空のユーザーや順位は表示しません。
-                    </p>
+                  <div>
+                    <b>+{progress.xp}</b>
+                    <span>獲得XP</span>
                   </div>
+                  <div>
+                    <b>Lv.{o.level}</b>
+                    <span>現在のレベル</span>
+                  </div>
+                </div>
+                {progress.total > 0 && (
+                  <p className="summary-learning">
+                    新しく取り組んだ問題 {progress.newQuestions}問
+                    {progress.recalled > 0 &&
+                      ` · ヒントなしで思い出せた復習 ${progress.recalled}問`}
+                  </p>
                 )}
-              </section>
-              <p className="muted">
-                試用段階のランキングです。問題難度・レートは未校正。表示する総合ランクは最終更新時点のものです。
-              </p>
-            </>
-          )}
-          {page === "settings" && (
-            <>
-              <PageHeading
-                eyebrow="MAKE IT YOURS"
-                title="反撃の準備。"
-                description="目標・配点・受験範囲を、学習の進め方に反映。"
-              />
-              <section className="card">
-                <h3>受験科目</h3>
-                <SubjectPicker
-                  initial={o.subjects}
-                  basicRanges={o.basicRanges}
-                  busy={busy}
-                  onSave={(ids, ranges) =>
-                    perform(async () => {
-                      const updated = await api("/profile", {
-                        subjects: ids,
-                        basicRanges: ranges,
-                      });
-                      setMe({ ...me, overview: updated });
-                      setInstance(updated.instance);
-                      setToast("受験科目を保存しました。");
-                    })
-                  }
-                />
-              </section>
-              <GoalSettings
-                key={o.subjects.join(",")}
+                {o.course.active && (
+                  <section className="card summary-course">
+                    <span className="eyebrow">知識の現在地</span>
+                    <h2>{o.course.active.title}</h2>
+                    <CourseTrail steps={o.course.active.steps} />
+                    <p>
+                      別問の自力確認 {Math.min(2, o.course.active.proof)}/2 ·
+                      応用 {Math.min(1, o.course.active.transfer)}/1
+                    </p>
+                    <button
+                      className="button primary"
+                      onClick={() => setPage("course")}
+                    >
+                      学習ルートへ
+                      <ArrowRight size={17} />
+                    </button>
+                  </section>
+                )}
+                <div className="notice">
+                  <ShieldCheck size={20} /> 学習記録は保存済みです。
+                </div>
+                <div className="summary-actions">
+                  <button className="button outlined" onClick={start}>
+                    もう少し解く <ArrowRight size={18} />
+                  </button>
+                  <button
+                    className="button primary"
+                    onClick={() => setPage("home")}
+                  >
+                    ホームへ
+                  </button>
+                </div>
+              </div>
+            )}
+            {page === "stats" && (
+              <LearningProgress
                 o={o}
                 busy={busy}
                 perform={perform}
-                onSaved={(r) => {
-                  setMe({ ...me, overview: r.overview });
-                  setInstance(r.instance);
-                  setPreparedNext(null);
-                  setGeneration(null);
-                  setToast("目標を保存しました。次の学習に反映します。");
-                }}
+                onOverview={(overview) => setMe({ ...me, overview })}
               />
-              <ProviderSettings
-                busy={busy}
-                perform={perform}
-                notify={setToast}
-                onChanged={async () => {
-                  await reload();
-                  setProviderVersion((v) => v + 1);
-                }}
-              />
-              <GenerationSettings
-                key={providerVersion}
-                busy={busy}
-                perform={perform}
-                onSaved={async (g) => {
-                  setGeneration(g);
-                  await reload();
-                  setToast(
-                    g.enabled
-                      ? "AI新問生成を有効にしました。"
-                      : "保存済み問題に切り替えました。",
-                  );
-                }}
-              />
-              <section className="card preferences">
-                <h3>音・アニメーション</h3>
-                {(["sound", "motion"] as const).map((key) => (
-                  <label key={key}>
-                    <span>
-                      {key === "sound"
-                        ? "正解・レベルアップの効果音"
-                        : "ゲームのアニメーション"}
-                    </span>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={o.settings[key]}
-                      onChange={(e) =>
+            )}
+            {page === "items" && (
+              <>
+                <PageHeading
+                  eyebrow="YOUR INVENTORY"
+                  title="加速しろ。"
+                  description="解いた先に、ときどき届くレアドロップ。次のレベルへ加速する。"
+                />
+                <section className="boost-card">
+                  <div className="boost-art">
+                    <Zap size={70} fill="currentColor" />
+                    <span>×1.5</span>
+                  </div>
+                  <div>
+                    <span className="pill orange">RARE · XP BOOST</span>
+                    <h2>オーバードライブ</h2>
+                    <p>
+                      獲得XPが1.5倍に。効果はプレイ時間10分。
+                      <br />
+                      離席中やアプリを閉じた間は、時間が止まります。
+                    </p>
+                    <strong>所持数 {o.inventory}個</strong>
+                    <button
+                      className="button primary"
+                      disabled={
+                        busy || o.inventory === 0 || o.boostRemaining > 0
+                      }
+                      onClick={() =>
                         perform(async () => {
-                          const updated = await api("/profile", {
-                            subjects: o.subjects,
-                            basicRanges: o.basicRanges,
-                            settings: {
-                              ...o.settings,
-                              [key]: e.target.checked,
-                            },
-                          });
+                          const updated = await api("/boost", {});
                           setMe({ ...me, overview: updated });
+                          setToast(
+                            "ブーストを使用しました。次の問題からXP1.5倍！",
+                          );
                         })
                       }
-                    />
-                  </label>
-                ))}
-              </section>
-              <DesignNotes />
-              <p className="release-label">
-                QUEST v{APP_VERSION} · 理解して、使って、思い出す。
-              </p>
-              <section className="card account-settings">
-                <div>
-                  <strong>{me.user.name}</strong>
-                  <p>{me.user.email}</p>
-                </div>
-                <button className="button outlined" onClick={logout}>
-                  <LogOut size={18} />
-                  ログアウト
-                </button>
-              </section>
-            </>
-          )}
+                    >
+                      {o.boostRemaining > 0
+                        ? `使用中 · 残り${Math.ceil(o.boostRemaining / 60)}分`
+                        : "ブーストを使う"}
+                      <Zap size={18} />
+                    </button>
+                  </div>
+                </section>
+                <p className="muted inventory-note">
+                  初期ドロップ率：2.5%（調整予定）。すべての回答完了時に抽選。確定獲得の天井はありません。ブーストはレベル育成に反映します。
+                </p>
+              </>
+            )}
+            {page === "ranking" && (
+              <>
+                <PageHeading
+                  eyebrow="THE LEADERBOARD"
+                  title="順番は、変えられる。"
+                  description="同じ受験科目構成の人と、問題難度を考慮した暫定レートで比較。"
+                />
+                <section className="card">
+                  <div className="section-title">
+                    <h3>実力ランキング</h3>
+                    <span className="pill subtle">
+                      初見・ヒントなし10問以上
+                    </span>
+                  </div>
+                  {!ranking ? (
+                    <p className="empty">読み込み中…</p>
+                  ) : ranking.rankings.length ? (
+                    <div className="leaderboard">
+                      {ranking.rankings.map((r: any, i: number) => (
+                        <div key={i}>
+                          <b>#{i + 1}</b>
+                          <span>{r.name}</span>
+                          <span className="pill subtle">{r.rank}</span>
+                          <strong>{r.rating}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="empty">
+                      <Trophy size={38} />
+                      <h3>最初の記録を、刻もう。</h3>
+                      <p>
+                        初見・ヒントなしの回答が10問集まると参加します。
+                        <br />
+                        架空のユーザーや順位は表示しません。
+                      </p>
+                    </div>
+                  )}
+                </section>
+                <p className="muted">
+                  試用段階のランキングです。問題難度・レートは未校正。表示する総合ランクは最終更新時点のものです。
+                </p>
+              </>
+            )}
+            {page === "settings" && (
+              <>
+                <PageHeading
+                  eyebrow="MAKE IT YOURS"
+                  title="反撃の準備。"
+                  description="目標・配点・受験範囲を、学習の進め方に反映。"
+                />
+                <section className="card">
+                  <h3>受験科目</h3>
+                  <SubjectPicker
+                    initial={o.subjects}
+                    basicRanges={o.basicRanges}
+                    busy={busy}
+                    onSave={(ids, ranges) =>
+                      perform(async () => {
+                        const updated = await api("/profile", {
+                          subjects: ids,
+                          basicRanges: ranges,
+                        });
+                        setMe({ ...me, overview: updated });
+                        setInstance(updated.instance);
+                        setToast("受験科目を保存しました。");
+                      })
+                    }
+                  />
+                </section>
+                <GoalSettings
+                  key={o.subjects.join(",")}
+                  o={o}
+                  busy={busy}
+                  perform={perform}
+                  onSaved={(r) => {
+                    setMe({ ...me, overview: r.overview });
+                    setInstance(r.instance);
+                    setPreparedNext(null);
+                    setGeneration(null);
+                    setToast("目標を保存しました。次の学習に反映します。");
+                  }}
+                />
+                <ProviderSettings
+                  busy={busy}
+                  perform={perform}
+                  notify={setToast}
+                  onChanged={async () => {
+                    await reload();
+                    setProviderVersion((v) => v + 1);
+                  }}
+                />
+                <GenerationSettings
+                  key={providerVersion}
+                  busy={busy}
+                  perform={perform}
+                  onSaved={async (g) => {
+                    setGeneration(g);
+                    await reload();
+                    setToast(
+                      g.enabled
+                        ? "AI新問生成を有効にしました。"
+                        : "保存済み問題に切り替えました。",
+                    );
+                  }}
+                />
+                <section className="card preferences">
+                  <h3>音・アニメーション</h3>
+                  {(["sound", "motion"] as const).map((key) => (
+                    <label key={key}>
+                      <span>
+                        {key === "sound"
+                          ? "正解・レベルアップの効果音"
+                          : "ゲームのアニメーション"}
+                      </span>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={o.settings[key]}
+                        onChange={(e) =>
+                          perform(async () => {
+                            const updated = await api("/profile", {
+                              subjects: o.subjects,
+                              basicRanges: o.basicRanges,
+                              settings: {
+                                ...o.settings,
+                                [key]: e.target.checked,
+                              },
+                            });
+                            setMe({ ...me, overview: updated });
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                </section>
+                <DesignNotes />
+                <p className="release-label">
+                  QUEST v{APP_VERSION} · 理解して、使って、思い出す。
+                </p>
+                <section className="card account-settings">
+                  <div>
+                    <strong>{me.user.name}</strong>
+                    <p>{me.user.email}</p>
+                  </div>
+                  <button className="button outlined" onClick={logout}>
+                    <LogOut size={18} />
+                    ログアウト
+                  </button>
+                </section>
+              </>
+            )}
           </Suspense>
         </main>
         <footer className="app-footer">

@@ -21,9 +21,7 @@ test("listening is a curriculum unit for english", () => {
   s.subjects = ["english"];
   const report = studyReport(s, bank, t);
   assert.ok(
-    report.units.some(
-      (u) => u.subject === "english" && u.topic === "聞き取り",
-    ),
+    report.units.some((u) => u.subject === "english" && u.topic === "聞き取り"),
   );
 });
 

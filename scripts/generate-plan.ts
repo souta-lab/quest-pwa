@@ -39,5 +39,7 @@ export function assertPlanSatisfied(
   question: { listening?: unknown },
 ): void {
   if (plan.kind === "listening" && !question.listening)
-    throw Error("listening plan requires a listening field in the generated question");
+    throw Error(
+      "listening plan requires a listening field in the generated question",
+    );
 }

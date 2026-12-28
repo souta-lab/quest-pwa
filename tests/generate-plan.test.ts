@@ -42,8 +42,7 @@ test("plain plan instruction does not require listening", () => {
 
 test("non-english listening plan is rejected", () => {
   assert.throws(
-    () =>
-      validateGenerationPlan({ ...listeningPlan, subject: "math1" }),
+    () => validateGenerationPlan({ ...listeningPlan, subject: "math1" }),
     /英語\(english\)でのみ/,
   );
   assert.throws(
@@ -89,12 +88,16 @@ test("generated listening question passes questionSchema only for english", () =
   };
   assert.equal(questionSchema.safeParse(q).success, true);
   assert.equal(
-    questionSchema.safeParse({ ...q, id: "gen-math", subject: "math1" }).success,
+    questionSchema.safeParse({ ...q, id: "gen-math", subject: "math1" })
+      .success,
     false,
   );
   const { listening: _dropped, ...withoutListening } = q;
   assert.equal(questionSchema.safeParse(withoutListening).success, true);
   assert.throws(() =>
-    assertPlanSatisfied(listeningPlan, withoutListening as { listening?: unknown }),
+    assertPlanSatisfied(
+      listeningPlan,
+      withoutListening as { listening?: unknown },
+    ),
   );
 });
